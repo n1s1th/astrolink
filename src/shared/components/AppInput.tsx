@@ -18,6 +18,7 @@ interface AppInputProps extends TextInputProps {
   iconName: string;
   error?: string;
   isPassword?: boolean;
+  appearance?: 'auto' | 'glassDark';
 }
 
 export const AppInput = forwardRef<AppInputRef, AppInputProps>(
@@ -27,6 +28,7 @@ export const AppInput = forwardRef<AppInputRef, AppInputProps>(
       iconName,
       error,
       isPassword = false,
+      appearance = 'auto',
       onFocus,
       onBlur,
       ...inputProps
@@ -37,38 +39,63 @@ export const AppInput = forwardRef<AppInputRef, AppInputProps>(
     const [secureVisible, setSecureVisible] = useState(false);
     const [isFocused, setIsFocused] = useState(false);
 
-    const borderColor = error
-      ? colors.danger
+    const isGlassDark = appearance === 'glassDark';
+
+    const labelColor = isGlassDark
+      ? isFocused
+        ? '#93C5FD'
+        : '#CBD5E1'
       : isFocused
       ? colors.primary
+      : colors.textSecondary;
+
+    const borderColor = error
+      ? isGlassDark
+        ? '#F87171'
+        : colors.danger
+      : isFocused
+      ? isGlassDark
+        ? '#93C5FD'
+        : colors.primary
+      : isGlassDark
+      ? 'rgba(255, 255, 255, 0.16)'
       : colors.border;
 
-    const iconColor = error
-      ? colors.danger
+    const backgroundColor = isGlassDark
+      ? isFocused
+        ? 'rgba(30, 41, 59, 0.88)'
+        : 'rgba(15, 23, 42, 0.72)'
       : isFocused
-      ? colors.primary
+      ? colors.surfaceElevated
+      : colors.background;
+
+    const iconColor = error
+      ? isGlassDark
+        ? '#F87171'
+        : colors.danger
+      : isFocused
+      ? isGlassDark
+        ? '#93C5FD'
+        : colors.primary
+      : isGlassDark
+      ? '#94A3B8'
       : colors.textMuted;
+
+    const textColor = isGlassDark ? '#F8FAFC' : colors.textPrimary;
+    const placeholderColor = isGlassDark ? '#64748B' : colors.textMuted;
+    const errorColor = isGlassDark ? '#FCA5A5' : colors.danger;
 
     return (
       <View style={styles.container}>
-        <Text
-          style={[
-            typography.label,
-            styles.label,
-            {color: isFocused ? colors.primary : colors.textSecondary},
-          ]}>
+        <Text style={[typography.label, styles.label, {color: labelColor}]}>
           {label}
         </Text>
         <View
           style={[
             styles.inputRow,
-            isFocused || error
-              ? styles.inputRowActive
-              : styles.inputRowDefault,
+            isFocused || error ? styles.inputRowActive : styles.inputRowDefault,
             {
-              backgroundColor: isFocused
-                ? colors.surfaceElevated
-                : colors.background,
+              backgroundColor,
               borderColor,
             },
           ]}>
@@ -80,7 +107,7 @@ export const AppInput = forwardRef<AppInputRef, AppInputProps>(
           />
           <TextInput
             ref={ref}
-            placeholderTextColor={colors.textMuted}
+            placeholderTextColor={placeholderColor}
             secureTextEntry={isPassword && !secureVisible}
             onFocus={e => {
               setIsFocused(true);
@@ -90,7 +117,7 @@ export const AppInput = forwardRef<AppInputRef, AppInputProps>(
               setIsFocused(false);
               onBlur?.(e);
             }}
-            style={[typography.body, styles.input, {color: colors.textPrimary}]}
+            style={[typography.body, styles.input, {color: textColor}]}
             {...inputProps}
           />
           {isPassword ? (
@@ -104,19 +131,19 @@ export const AppInput = forwardRef<AppInputRef, AppInputProps>(
               <Feather
                 name={secureVisible ? 'eye-off' : 'eye'}
                 size={18}
-                color={colors.textMuted}
+                color={placeholderColor}
               />
             </Pressable>
           ) : null}
         </View>
         {error ? (
           <View style={styles.errorRow}>
-            <Feather name="alert-circle" size={14} color={colors.danger} />
+            <Feather name="alert-circle" size={14} color={errorColor} />
             <Text
               style={[
                 typography.caption,
                 styles.errorText,
-                {color: colors.danger},
+                {color: errorColor},
               ]}>
               {error}
             </Text>
