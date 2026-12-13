@@ -123,7 +123,9 @@ export const HomeScreen: React.FC<Props> = ({navigation}) => {
         refreshControl={
           <RefreshControl
             refreshing={isFetching && !isLoading}
-            onRefresh={refetch}
+            onRefresh={() => {
+              refetch();
+            }}
             tintColor={colors.primary}
             colors={[colors.primary]}
           />

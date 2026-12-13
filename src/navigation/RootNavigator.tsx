@@ -41,7 +41,7 @@ export const RootNavigator: React.FC = () => {
   // Capture incoming deep links if the user is not yet authenticated,
   // so we can navigate directly to the shared article once they sign in.
   useEffect(() => {
-    const captureIfUnauthenticated = (url: string | null) => {
+    const captureIfUnauthenticated = (url: string | null | undefined) => {
       if (!url || isAuthenticated) {
         return;
       }
@@ -103,10 +103,7 @@ export const RootNavigator: React.FC = () => {
     return (
       <View
         style={[styles.loadingContainer, {backgroundColor: colors.background}]}>
-        <StatusBar
-          barStyle={colors.statusBarStyle}
-          backgroundColor={colors.background}
-        />
+        <StatusBar barStyle={colors.statusBarStyle} />
         <LoadingState message="Restoring your AstroLink session..." />
       </View>
     );
@@ -114,10 +111,7 @@ export const RootNavigator: React.FC = () => {
 
   return (
     <>
-      <StatusBar
-        barStyle={colors.statusBarStyle}
-        backgroundColor={colors.background}
-      />
+      <StatusBar barStyle={colors.statusBarStyle} />
       <NavigationContainer
         ref={navigationRef}
         theme={navTheme}

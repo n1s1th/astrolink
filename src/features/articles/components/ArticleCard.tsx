@@ -111,9 +111,9 @@ export const ArticleCard: React.FC<ArticleCardProps> = ({
               style={[
                 typography.caption,
                 styles.actionLabel,
+                isFavourite ? styles.actionLabelBold : styles.actionLabelMedium,
                 {
                   color: isFavourite ? colors.favourite : colors.textSecondary,
-                  fontWeight: isFavourite ? '700' : '500',
                 },
               ]}>
               {isFavourite ? 'Saved' : 'Save'}
@@ -130,7 +130,8 @@ export const ArticleCard: React.FC<ArticleCardProps> = ({
               style={[
                 typography.caption,
                 styles.actionLabel,
-                {color: colors.primary, fontWeight: '600'},
+                styles.actionLabelSemiBold,
+                {color: colors.primary},
               ]}>
               Share
             </Text>
@@ -200,5 +201,14 @@ const styles = StyleSheet.create({
   },
   actionLabel: {
     marginLeft: spacing.xs,
+  },
+  actionLabelBold: {
+    fontWeight: '700',
+  },
+  actionLabelSemiBold: {
+    fontWeight: '600',
+  },
+  actionLabelMedium: {
+    fontWeight: '500',
   },
 });
