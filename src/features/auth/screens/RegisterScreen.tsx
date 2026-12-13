@@ -1,8 +1,7 @@
-import React, {useState} from 'react';
+import React, {useRef, useState} from 'react';
 import {
   KeyboardAvoidingView,
   Platform,
-  Pressable,
   ScrollView,
   StyleSheet,
   Text,
@@ -15,10 +14,11 @@ import {NativeStackScreenProps} from '@react-navigation/native-stack';
 import Feather from 'react-native-vector-icons/Feather';
 import {AuthStackParamList} from '../../../navigation/types';
 import {AppButton} from '../../../shared/components/AppButton';
-import {AppInput} from '../../../shared/components/AppInput';
-import {radii, spacing, touchTarget, typography} from '../../../theme/tokens';
+import {AppInput, AppInputRef} from '../../../shared/components/AppInput';
+import {radii, spacing, typography} from '../../../theme/tokens';
 import {useTheme} from '../../../theme/useTheme';
 import {useRegisterMutation} from '../api/authApi';
+import {AuthHeader} from '../components/AuthHeader';
 import {RegisterFormValues, registerSchema} from '../validation/authSchemas';
 
 type Props = NativeStackScreenProps<AuthStackParamList, 'Register'>;
@@ -27,6 +27,12 @@ export const RegisterScreen: React.FC<Props> = ({navigation}) => {
   const {colors} = useTheme();
   const [registerUser, {isLoading}] = useRegisterMutation();
   const [apiError, setApiError] = useState<string | null>(null);
+
+  const lastNameRef = useRef<AppInputRef>(null);
+  const usernameRef = useRef<AppInputRef>(null);
+  const emailRef = useRef<AppInputRef>(null);
+  const passwordRef = useRef<AppInputRef>(null);
+  const confirmPasswordRef = useRef<AppInputRef>(null);
 
   const {
     control,
@@ -73,35 +79,17 @@ export const RegisterScreen: React.FC<Props> = ({navigation}) => {
         style={styles.flex}>
         <ScrollView
           contentContainerStyle={styles.scrollContent}
-          keyboardShouldPersistTaps="handled">
-          <Pressable
-            onPress={() => navigation.goBack()}
-            accessibilityRole="button"
-            accessibilityLabel="Back to Sign In"
-            style={styles.backButton}>
-            <Feather name="arrow-left" size={20} color={colors.textPrimary} />
-            <Text
-              style={[
-                typography.bodyMedium,
-                styles.backLabel,
-                {color: colors.textPrimary},
-              ]}>
-              Back to Sign In
-            </Text>
-          </Pressable>
-
-          <Text style={[typography.hero, {color: colors.textPrimary}]}>
-            Create Account
-          </Text>
-          <Text
-            style={[
-              typography.body,
-              styles.subtitle,
-              {color: colors.textSecondary},
-            ]}>
-            Join AstroLink to bookmark launches and share deep links to space
-            missions.
-          </Text>
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}>
+          <AuthHeader
+            activeTab="register"
+            subtitle="Create your explorer profile to save launches and share mission links."
+            onSelectTab={tab => {
+              if (tab === 'login') {
+                navigation.navigate('Login');
+              }
+            }}
+          />
 
           {apiError ? (
             <View
@@ -129,48 +117,62 @@ export const RegisterScreen: React.FC<Props> = ({navigation}) => {
               styles.card,
               {backgroundColor: colors.surface, borderColor: colors.border},
             ]}>
-            <Controller
-              control={control}
-              name="firstName"
-              render={({field: {onChange, onBlur, value}}) => (
-                <AppInput
-                  label="First Name"
-                  iconName="user"
-                  placeholder="Ada"
-                  value={value}
-                  onBlur={onBlur}
-                  onChangeText={onChange}
-                  error={errors.firstName?.message}
+            <View style={styles.nameRow}>
+              <View style={styles.nameColumn}>
+                <Controller
+                  control={control}
+                  name="firstName"
+                  render={({field: {onChange, onBlur, value}}) => (
+                    <AppInput
+                      label="First Name"
+                      iconName="user"
+                      placeholder="Ada"
+                      returnKeyType="next"
+                      onSubmitEditing={() => lastNameRef.current?.focus()}
+                      value={value}
+                      onBlur={onBlur}
+                      onChangeText={onChange}
+                      error={errors.firstName?.message}
+                    />
+                  )}
                 />
-              )}
-            />
+              </View>
 
-            <Controller
-              control={control}
-              name="lastName"
-              render={({field: {onChange, onBlur, value}}) => (
-                <AppInput
-                  label="Last Name"
-                  iconName="user"
-                  placeholder="Lovelace"
-                  value={value}
-                  onBlur={onBlur}
-                  onChangeText={onChange}
-                  error={errors.lastName?.message}
+              <View style={styles.nameColumn}>
+                <Controller
+                  control={control}
+                  name="lastName"
+                  render={({field: {onChange, onBlur, value}}) => (
+                    <AppInput
+                      ref={lastNameRef}
+                      label="Last Name"
+                      iconName="user"
+                      placeholder="Lovelace"
+                      returnKeyType="next"
+                      onSubmitEditing={() => usernameRef.current?.focus()}
+                      value={value}
+                      onBlur={onBlur}
+                      onChangeText={onChange}
+                      error={errors.lastName?.message}
+                    />
+                  )}
                 />
-              )}
-            />
+              </View>
+            </View>
 
             <Controller
               control={control}
               name="username"
               render={({field: {onChange, onBlur, value}}) => (
                 <AppInput
+                  ref={usernameRef}
                   label="Username"
                   iconName="at-sign"
                   placeholder="astro_explorer"
                   autoCapitalize="none"
                   autoCorrect={false}
+                  returnKeyType="next"
+                  onSubmitEditing={() => emailRef.current?.focus()}
                   value={value}
                   onBlur={onBlur}
                   onChangeText={onChange}
@@ -184,12 +186,15 @@ export const RegisterScreen: React.FC<Props> = ({navigation}) => {
               name="email"
               render={({field: {onChange, onBlur, value}}) => (
                 <AppInput
+                  ref={emailRef}
                   label="Email"
                   iconName="mail"
                   placeholder="ada@astrolink.space"
                   keyboardType="email-address"
                   autoCapitalize="none"
                   autoCorrect={false}
+                  returnKeyType="next"
+                  onSubmitEditing={() => passwordRef.current?.focus()}
                   value={value}
                   onBlur={onBlur}
                   onChangeText={onChange}
@@ -203,11 +208,14 @@ export const RegisterScreen: React.FC<Props> = ({navigation}) => {
               name="password"
               render={({field: {onChange, onBlur, value}}) => (
                 <AppInput
+                  ref={passwordRef}
                   label="Password"
                   iconName="lock"
                   placeholder="Minimum 6 characters"
                   isPassword
                   autoCapitalize="none"
+                  returnKeyType="next"
+                  onSubmitEditing={() => confirmPasswordRef.current?.focus()}
                   value={value}
                   onBlur={onBlur}
                   onChangeText={onChange}
@@ -221,11 +229,16 @@ export const RegisterScreen: React.FC<Props> = ({navigation}) => {
               name="confirmPassword"
               render={({field: {onChange, onBlur, value}}) => (
                 <AppInput
+                  ref={confirmPasswordRef}
                   label="Confirm Password"
                   iconName="shield"
                   placeholder="Re-enter your password"
                   isPassword
                   autoCapitalize="none"
+                  returnKeyType="done"
+                  onSubmitEditing={() => {
+                    handleSubmit(onSubmit)();
+                  }}
                   value={value}
                   onBlur={onBlur}
                   onChangeText={onChange}
@@ -235,10 +248,11 @@ export const RegisterScreen: React.FC<Props> = ({navigation}) => {
             />
 
             <AppButton
-              label="Register"
+              label="Create Account"
               iconName="user-plus"
               loading={isLoading}
               onPress={handleSubmit(onSubmit)}
+              style={styles.submitButton}
             />
           </View>
         </ScrollView>
@@ -255,21 +269,9 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   scrollContent: {
+    flexGrow: 1,
     padding: spacing.xl,
-  },
-  backButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    minHeight: touchTarget.minSize,
-    alignSelf: 'flex-start',
-    marginBottom: spacing.sm,
-  },
-  backLabel: {
-    marginLeft: spacing.sm,
-  },
-  subtitle: {
-    marginTop: spacing.xs,
-    marginBottom: spacing.lg,
+    paddingBottom: spacing.xxl,
   },
   errorBanner: {
     flexDirection: 'row',
@@ -284,8 +286,18 @@ const styles = StyleSheet.create({
     marginLeft: spacing.sm,
   },
   card: {
-    borderRadius: radii.lg,
+    borderRadius: radii.xl,
     borderWidth: 1,
     padding: spacing.xl,
+  },
+  nameRow: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+  },
+  nameColumn: {
+    flex: 1,
+  },
+  submitButton: {
+    marginTop: spacing.sm,
   },
 });

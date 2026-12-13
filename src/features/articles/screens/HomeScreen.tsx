@@ -1,7 +1,8 @@
-import React, {useCallback} from 'react';
+import React, {useCallback, useState} from 'react';
 import {
   Alert,
   FlatList,
+  Image,
   Pressable,
   RefreshControl,
   StyleSheet,
@@ -18,6 +19,7 @@ import {LoadingState} from '../../../shared/components/LoadingState';
 import {useAppDispatch, useAppSelector} from '../../../store/hooks';
 import {radii, spacing, touchTarget, typography} from '../../../theme/tokens';
 import {useTheme} from '../../../theme/useTheme';
+import {ProfileModal} from '../../auth/components/ProfileModal';
 import {logoutSession} from '../../auth/store/authSlice';
 import {toggleFavouriteAndPersist} from '../../favourites/store/favouritesSlice';
 import {toggleThemeAndPersist} from '../../settings/store/themeSlice';
@@ -33,6 +35,7 @@ export const HomeScreen: React.FC<Props> = ({navigation}) => {
   const dispatch = useAppDispatch();
   const user = useAppSelector(state => state.auth.user);
   const favourites = useAppSelector(state => state.favourites.items);
+  const [profileVisible, setProfileVisible] = useState(false);
 
   const {
     data,
@@ -152,16 +155,46 @@ export const HomeScreen: React.FC<Props> = ({navigation}) => {
           styles.header,
           {backgroundColor: colors.surface, borderBottomColor: colors.border},
         ]}>
-        <View style={styles.headerTextBlock}>
-          <Text style={[typography.label, {color: colors.primary}]}>
-            ASTROLINK DISCOVERY
-          </Text>
-          <Text
-            style={[typography.title, {color: colors.textPrimary}]}
-            numberOfLines={1}>
-            Hello, {displayName}
-          </Text>
-        </View>
+        <Pressable
+          onPress={() => setProfileVisible(true)}
+          accessibilityRole="button"
+          accessibilityLabel="Open account profile"
+          style={styles.headerProfileButton}>
+          {user?.image ? (
+            <Image
+              source={{uri: user.image}}
+              style={[
+                styles.avatar,
+                {
+                  backgroundColor: colors.surfaceElevated,
+                  borderColor: colors.primary,
+                },
+              ]}
+            />
+          ) : (
+            <View
+              style={[
+                styles.avatar,
+                styles.avatarFallback,
+                {
+                  backgroundColor: colors.primarySoft,
+                  borderColor: colors.primary,
+                },
+              ]}>
+              <Feather name="user" size={18} color={colors.primary} />
+            </View>
+          )}
+          <View style={styles.headerTextBlock}>
+            <Text style={[typography.label, {color: colors.primary}]}>
+              ASTROLINK DISCOVERY
+            </Text>
+            <Text
+              style={[typography.title, {color: colors.textPrimary}]}
+              numberOfLines={1}>
+              Hello, {displayName}
+            </Text>
+          </View>
+        </Pressable>
 
         <View style={styles.headerActions}>
           <Pressable
@@ -201,6 +234,14 @@ export const HomeScreen: React.FC<Props> = ({navigation}) => {
       </View>
 
       <View style={styles.body}>{renderContent()}</View>
+
+      <ProfileModal
+        visible={profileVisible}
+        user={user}
+        onClose={() => setProfileVisible(false)}
+        onToggleTheme={handleToggleTheme}
+        onLogout={handleLogout}
+      />
     </SafeAreaView>
   );
 };
@@ -217,9 +258,26 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.md,
     borderBottomWidth: 1,
   },
+  headerProfileButton: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    minHeight: touchTarget.minSize,
+    marginRight: spacing.md,
+  },
+  avatar: {
+    width: 40,
+    height: 40,
+    borderRadius: radii.full,
+    borderWidth: 1.5,
+    marginRight: spacing.sm,
+  },
+  avatarFallback: {
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   headerTextBlock: {
     flex: 1,
-    marginRight: spacing.md,
   },
   headerActions: {
     flexDirection: 'row',

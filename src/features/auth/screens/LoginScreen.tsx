@@ -1,4 +1,4 @@
-import React, {useEffect, useState} from 'react';
+import React, {useEffect, useRef, useState} from 'react';
 import {
   KeyboardAvoidingView,
   Platform,
@@ -16,10 +16,11 @@ import Feather from 'react-native-vector-icons/Feather';
 import {AuthStackParamList} from '../../../navigation/types';
 import {useAppDispatch} from '../../../store/hooks';
 import {AppButton} from '../../../shared/components/AppButton';
-import {AppInput} from '../../../shared/components/AppInput';
+import {AppInput, AppInputRef} from '../../../shared/components/AppInput';
 import {radii, spacing, touchTarget, typography} from '../../../theme/tokens';
 import {useTheme} from '../../../theme/useTheme';
 import {useLoginMutation} from '../api/authApi';
+import {AuthHeader} from '../components/AuthHeader';
 import {persistSession} from '../store/authSlice';
 import {LoginFormValues, loginSchema} from '../validation/authSchemas';
 
@@ -30,6 +31,7 @@ export const LoginScreen: React.FC<Props> = ({navigation, route}) => {
   const dispatch = useAppDispatch();
   const [login, {isLoading}] = useLoginMutation();
   const [apiError, setApiError] = useState<string | null>(null);
+  const passwordInputRef = useRef<AppInputRef>(null);
   const registeredUsername = route.params?.registeredUsername;
 
   const {
@@ -104,28 +106,17 @@ export const LoginScreen: React.FC<Props> = ({navigation, route}) => {
         style={styles.flex}>
         <ScrollView
           contentContainerStyle={styles.scrollContent}
-          keyboardShouldPersistTaps="handled">
-          <View style={styles.brandBlock}>
-            <View
-              style={[
-                styles.logoBadge,
-                {backgroundColor: colors.primarySoft},
-              ]}>
-              <Feather name="compass" size={32} color={colors.primary} />
-            </View>
-            <Text style={[typography.hero, {color: colors.textPrimary}]}>
-              AstroLink
-            </Text>
-            <Text
-              style={[
-                typography.body,
-                styles.tagline,
-                {color: colors.textSecondary},
-              ]}>
-              Discover spaceflight news, deep-link missions, and save your
-              favourite launches.
-            </Text>
-          </View>
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}>
+          <AuthHeader
+            activeTab="login"
+            subtitle="Explore live spaceflight news, bookmark launches, and share deep links."
+            onSelectTab={tab => {
+              if (tab === 'register') {
+                navigation.navigate('Register');
+              }
+            }}
+          />
 
           {registeredUsername ? (
             <View
@@ -144,8 +135,7 @@ export const LoginScreen: React.FC<Props> = ({navigation, route}) => {
                   {color: colors.success},
                 ]}>
                 Account created for {registeredUsername}! DummyJSON simulates
-                registration — sign in with a DummyJSON account (e.g. emilys /
-                emilyspass).
+                registration — tap the demo chip below to sign in.
               </Text>
             </View>
           ) : null}
@@ -176,14 +166,29 @@ export const LoginScreen: React.FC<Props> = ({navigation, route}) => {
               styles.card,
               {backgroundColor: colors.surface, borderColor: colors.border},
             ]}>
-            <Text
-              style={[
-                typography.title,
-                styles.cardTitle,
-                {color: colors.textPrimary},
-              ]}>
-              Sign In
-            </Text>
+            <View style={styles.cardHeaderRow}>
+              <Text style={[typography.subtitle, {color: colors.textPrimary}]}>
+                Welcome back
+              </Text>
+              <Pressable
+                onPress={fillDemoCredentials}
+                accessibilityRole="button"
+                accessibilityLabel="Fill demo credentials"
+                style={[
+                  styles.demoChip,
+                  {backgroundColor: colors.primarySoft},
+                ]}>
+                <Feather name="zap" size={13} color={colors.primary} />
+                <Text
+                  style={[
+                    typography.label,
+                    styles.demoChipText,
+                    {color: colors.primary},
+                  ]}>
+                  Demo: emilys
+                </Text>
+              </Pressable>
+            </View>
 
             <Controller
               control={control}
@@ -192,9 +197,11 @@ export const LoginScreen: React.FC<Props> = ({navigation, route}) => {
                 <AppInput
                   label="Username"
                   iconName="user"
-                  placeholder="Enter your username (e.g. emilys)"
+                  placeholder="emilys"
                   autoCapitalize="none"
                   autoCorrect={false}
+                  returnKeyType="next"
+                  onSubmitEditing={() => passwordInputRef.current?.focus()}
                   value={value}
                   onBlur={onBlur}
                   onChangeText={onChange}
@@ -208,11 +215,16 @@ export const LoginScreen: React.FC<Props> = ({navigation, route}) => {
               name="password"
               render={({field: {onChange, onBlur, value}}) => (
                 <AppInput
+                  ref={passwordInputRef}
                   label="Password"
                   iconName="lock"
                   placeholder="Enter your password"
                   isPassword
                   autoCapitalize="none"
+                  returnKeyType="done"
+                  onSubmitEditing={() => {
+                    handleSubmit(onSubmit)();
+                  }}
                   value={value}
                   onBlur={onBlur}
                   onChangeText={onChange}
@@ -222,39 +234,24 @@ export const LoginScreen: React.FC<Props> = ({navigation, route}) => {
             />
 
             <AppButton
-              label="Sign In"
-              iconName="log-in"
+              label="Sign In to AstroLink"
+              iconName="arrow-right"
               loading={isLoading}
               onPress={handleSubmit(onSubmit)}
               style={styles.submitButton}
             />
-
-            <AppButton
-              label="Use Demo Credentials (emilys)"
-              iconName="zap"
-              variant="secondary"
-              onPress={fillDemoCredentials}
-              style={styles.demoButton}
-            />
           </View>
 
-          <View style={styles.footerRow}>
-            <Text style={[typography.body, {color: colors.textSecondary}]}>
-              New to AstroLink?
+          <View style={styles.securityNote}>
+            <Feather name="shield" size={14} color={colors.textMuted} />
+            <Text
+              style={[
+                typography.caption,
+                styles.securityText,
+                {color: colors.textMuted},
+              ]}>
+              Session token stored securely in device Keychain / Keystore
             </Text>
-            <Pressable
-              onPress={() => navigation.navigate('Register')}
-              accessibilityRole="button"
-              style={styles.linkButton}>
-              <Text
-                style={[
-                  typography.bodyMedium,
-                  styles.linkText,
-                  {color: colors.primary},
-                ]}>
-                Create account
-              </Text>
-            </Pressable>
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
@@ -271,25 +268,8 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     flexGrow: 1,
-    justifyContent: 'center',
     padding: spacing.xl,
-  },
-  brandBlock: {
-    alignItems: 'center',
-    marginBottom: spacing.xl,
-  },
-  logoBadge: {
-    width: 68,
-    height: 68,
-    borderRadius: radii.xl,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: spacing.md,
-  },
-  tagline: {
-    textAlign: 'center',
-    marginTop: spacing.xs,
-    maxWidth: 320,
+    paddingBottom: spacing.xxl,
   },
   banner: {
     flexDirection: 'row',
@@ -304,31 +284,36 @@ const styles = StyleSheet.create({
     marginLeft: spacing.sm,
   },
   card: {
-    borderRadius: radii.lg,
+    borderRadius: radii.xl,
     borderWidth: 1,
     padding: spacing.xl,
   },
-  cardTitle: {
+  cardHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
     marginBottom: spacing.lg,
   },
+  demoChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    minHeight: touchTarget.minSize - 10,
+    paddingHorizontal: spacing.md,
+    borderRadius: radii.full,
+  },
+  demoChipText: {
+    marginLeft: spacing.xs,
+  },
   submitButton: {
-    marginTop: spacing.xs,
+    marginTop: spacing.sm,
   },
-  demoButton: {
-    marginTop: spacing.md,
-  },
-  footerRow: {
+  securityNote: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     marginTop: spacing.xl,
   },
-  linkButton: {
-    minHeight: touchTarget.minSize,
-    justifyContent: 'center',
-    paddingHorizontal: spacing.sm,
-  },
-  linkText: {
-    fontWeight: '700',
+  securityText: {
+    marginLeft: spacing.xs,
   },
 });

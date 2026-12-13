@@ -1,4 +1,6 @@
 import {createAsyncThunk, createSlice, PayloadAction} from '@reduxjs/toolkit';
+import {spaceflightApi} from '../../articles/api/spaceflightApi';
+import {authApi} from '../api/authApi';
 import {
   clearSecureSession,
   getSecureSession,
@@ -23,7 +25,47 @@ const initialState: AuthState = {
 export const bootstrapSession = createAsyncThunk<StoredSession | null>(
   'auth/bootstrapSession',
   async () => {
-    return getSecureSession();
+    const stored = await getSecureSession();
+    if (!stored) {
+      return null;
+    }
+
+    try {
+      const response = await fetch('https://dummyjson.com/auth/me', {
+        method: 'GET',
+        headers: {
+          Authorization: `Bearer ${stored.token}`,
+        },
+      });
+
+      if (response.status === 401) {
+        await clearSecureSession();
+        return null;
+      }
+
+      if (response.ok) {
+        const freshUser = (await response.json()) as Partial<AuthUser>;
+        if (freshUser.username) {
+          const updatedSession: StoredSession = {
+            token: stored.token,
+            user: {
+              id: freshUser.id ?? stored.user.id,
+              username: freshUser.username,
+              email: freshUser.email ?? stored.user.email,
+              firstName: freshUser.firstName ?? stored.user.firstName,
+              lastName: freshUser.lastName ?? stored.user.lastName,
+              image: freshUser.image ?? stored.user.image,
+            },
+          };
+          await saveSecureSession(updatedSession);
+          return updatedSession;
+        }
+      }
+    } catch {
+      // Offline or transient network error: keep the verified local Keychain session
+    }
+
+    return stored;
   },
 );
 
@@ -37,8 +79,10 @@ export const persistSession = createAsyncThunk<StoredSession, StoredSession>(
 
 export const logoutSession = createAsyncThunk<void>(
   'auth/logoutSession',
-  async () => {
+  async (_, {dispatch}) => {
     await clearSecureSession();
+    dispatch(authApi.util.resetApiState());
+    dispatch(spaceflightApi.util.resetApiState());
   },
 );
 
