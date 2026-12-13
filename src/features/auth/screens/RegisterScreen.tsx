@@ -1,13 +1,5 @@
 import React, {useRef, useState} from 'react';
-import {
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
-import {SafeAreaView} from 'react-native-safe-area-context';
+import {StyleSheet, Text, View} from 'react-native';
 import {Controller, useForm} from 'react-hook-form';
 import {zodResolver} from '@hookform/resolvers/zod';
 import {NativeStackScreenProps} from '@react-navigation/native-stack';
@@ -16,15 +8,13 @@ import {AuthStackParamList} from '../../../navigation/types';
 import {AppButton} from '../../../shared/components/AppButton';
 import {AppInput, AppInputRef} from '../../../shared/components/AppInput';
 import {radii, spacing, typography} from '../../../theme/tokens';
-import {useTheme} from '../../../theme/useTheme';
 import {useRegisterMutation} from '../api/authApi';
-import {AuthHeader} from '../components/AuthHeader';
+import {AuthBackdropLayout} from '../components/AuthBackdropLayout';
 import {RegisterFormValues, registerSchema} from '../validation/authSchemas';
 
 type Props = NativeStackScreenProps<AuthStackParamList, 'Register'>;
 
 export const RegisterScreen: React.FC<Props> = ({navigation}) => {
-  const {colors} = useTheme();
   const [registerUser, {isLoading}] = useRegisterMutation();
   const [apiError, setApiError] = useState<string | null>(null);
 
@@ -72,223 +62,187 @@ export const RegisterScreen: React.FC<Props> = ({navigation}) => {
   };
 
   return (
-    <SafeAreaView
-      style={[styles.safeArea, {backgroundColor: colors.background}]}>
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        style={styles.flex}>
-        <ScrollView
-          contentContainerStyle={styles.scrollContent}
-          keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}>
-          <AuthHeader
-            activeTab="register"
-            subtitle="Create your explorer profile to save launches and share mission links."
-            onSelectTab={tab => {
-              if (tab === 'login') {
-                navigation.navigate('Login');
-              }
-            }}
+    <AuthBackdropLayout
+      activeTab="register"
+      headline="Join the Mission"
+      subtitle="Create your AstroLink explorer account to bookmark launches and share deep links."
+      compactHero
+      onSelectTab={tab => {
+        if (tab === 'login') {
+          navigation.navigate('Login');
+        }
+      }}>
+      {apiError ? (
+        <View style={styles.errorBanner}>
+          <Feather name="alert-triangle" size={18} color="#FCA5A5" />
+          <Text style={[typography.caption, styles.errorBannerText]}>
+            {apiError}
+          </Text>
+        </View>
+      ) : null}
+
+      <View style={styles.nameRow}>
+        <View style={styles.nameColumn}>
+          <Controller
+            control={control}
+            name="firstName"
+            render={({field: {onChange, onBlur, value}}) => (
+              <AppInput
+                appearance="glassDark"
+                label="First Name"
+                iconName="user"
+                placeholder="Ada"
+                returnKeyType="next"
+                onSubmitEditing={() => lastNameRef.current?.focus()}
+                value={value}
+                onBlur={onBlur}
+                onChangeText={onChange}
+                error={errors.firstName?.message}
+              />
+            )}
           />
+        </View>
 
-          {apiError ? (
-            <View
-              style={[
-                styles.errorBanner,
-                {
-                  backgroundColor: colors.dangerSoft,
-                  borderColor: colors.danger,
-                },
-              ]}>
-              <Feather name="alert-triangle" size={18} color={colors.danger} />
-              <Text
-                style={[
-                  typography.caption,
-                  styles.errorBannerText,
-                  {color: colors.danger},
-                ]}>
-                {apiError}
-              </Text>
-            </View>
-          ) : null}
+        <View style={styles.nameColumn}>
+          <Controller
+            control={control}
+            name="lastName"
+            render={({field: {onChange, onBlur, value}}) => (
+              <AppInput
+                ref={lastNameRef}
+                appearance="glassDark"
+                label="Last Name"
+                iconName="user"
+                placeholder="Lovelace"
+                returnKeyType="next"
+                onSubmitEditing={() => usernameRef.current?.focus()}
+                value={value}
+                onBlur={onBlur}
+                onChangeText={onChange}
+                error={errors.lastName?.message}
+              />
+            )}
+          />
+        </View>
+      </View>
 
-          <View
-            style={[
-              styles.card,
-              {backgroundColor: colors.surface, borderColor: colors.border},
-            ]}>
-            <View style={styles.nameRow}>
-              <View style={styles.nameColumn}>
-                <Controller
-                  control={control}
-                  name="firstName"
-                  render={({field: {onChange, onBlur, value}}) => (
-                    <AppInput
-                      label="First Name"
-                      iconName="user"
-                      placeholder="Ada"
-                      returnKeyType="next"
-                      onSubmitEditing={() => lastNameRef.current?.focus()}
-                      value={value}
-                      onBlur={onBlur}
-                      onChangeText={onChange}
-                      error={errors.firstName?.message}
-                    />
-                  )}
-                />
-              </View>
+      <Controller
+        control={control}
+        name="username"
+        render={({field: {onChange, onBlur, value}}) => (
+          <AppInput
+            ref={usernameRef}
+            appearance="glassDark"
+            label="Username"
+            iconName="at-sign"
+            placeholder="astro_explorer"
+            autoCapitalize="none"
+            autoCorrect={false}
+            returnKeyType="next"
+            onSubmitEditing={() => emailRef.current?.focus()}
+            value={value}
+            onBlur={onBlur}
+            onChangeText={onChange}
+            error={errors.username?.message}
+          />
+        )}
+      />
 
-              <View style={styles.nameColumn}>
-                <Controller
-                  control={control}
-                  name="lastName"
-                  render={({field: {onChange, onBlur, value}}) => (
-                    <AppInput
-                      ref={lastNameRef}
-                      label="Last Name"
-                      iconName="user"
-                      placeholder="Lovelace"
-                      returnKeyType="next"
-                      onSubmitEditing={() => usernameRef.current?.focus()}
-                      value={value}
-                      onBlur={onBlur}
-                      onChangeText={onChange}
-                      error={errors.lastName?.message}
-                    />
-                  )}
-                />
-              </View>
-            </View>
+      <Controller
+        control={control}
+        name="email"
+        render={({field: {onChange, onBlur, value}}) => (
+          <AppInput
+            ref={emailRef}
+            appearance="glassDark"
+            label="Email"
+            iconName="mail"
+            placeholder="ada@astrolink.space"
+            keyboardType="email-address"
+            autoCapitalize="none"
+            autoCorrect={false}
+            returnKeyType="next"
+            onSubmitEditing={() => passwordRef.current?.focus()}
+            value={value}
+            onBlur={onBlur}
+            onChangeText={onChange}
+            error={errors.email?.message}
+          />
+        )}
+      />
 
-            <Controller
-              control={control}
-              name="username"
-              render={({field: {onChange, onBlur, value}}) => (
-                <AppInput
-                  ref={usernameRef}
-                  label="Username"
-                  iconName="at-sign"
-                  placeholder="astro_explorer"
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                  returnKeyType="next"
-                  onSubmitEditing={() => emailRef.current?.focus()}
-                  value={value}
-                  onBlur={onBlur}
-                  onChangeText={onChange}
-                  error={errors.username?.message}
-                />
-              )}
-            />
+      <Controller
+        control={control}
+        name="password"
+        render={({field: {onChange, onBlur, value}}) => (
+          <AppInput
+            ref={passwordRef}
+            appearance="glassDark"
+            label="Password"
+            iconName="lock"
+            placeholder="Minimum 6 characters"
+            isPassword
+            autoCapitalize="none"
+            returnKeyType="next"
+            onSubmitEditing={() => confirmPasswordRef.current?.focus()}
+            value={value}
+            onBlur={onBlur}
+            onChangeText={onChange}
+            error={errors.password?.message}
+          />
+        )}
+      />
 
-            <Controller
-              control={control}
-              name="email"
-              render={({field: {onChange, onBlur, value}}) => (
-                <AppInput
-                  ref={emailRef}
-                  label="Email"
-                  iconName="mail"
-                  placeholder="ada@astrolink.space"
-                  keyboardType="email-address"
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                  returnKeyType="next"
-                  onSubmitEditing={() => passwordRef.current?.focus()}
-                  value={value}
-                  onBlur={onBlur}
-                  onChangeText={onChange}
-                  error={errors.email?.message}
-                />
-              )}
-            />
+      <Controller
+        control={control}
+        name="confirmPassword"
+        render={({field: {onChange, onBlur, value}}) => (
+          <AppInput
+            ref={confirmPasswordRef}
+            appearance="glassDark"
+            label="Confirm Password"
+            iconName="shield"
+            placeholder="Re-enter your password"
+            isPassword
+            autoCapitalize="none"
+            returnKeyType="done"
+            onSubmitEditing={() => {
+              handleSubmit(onSubmit)();
+            }}
+            value={value}
+            onBlur={onBlur}
+            onChangeText={onChange}
+            error={errors.confirmPassword?.message}
+          />
+        )}
+      />
 
-            <Controller
-              control={control}
-              name="password"
-              render={({field: {onChange, onBlur, value}}) => (
-                <AppInput
-                  ref={passwordRef}
-                  label="Password"
-                  iconName="lock"
-                  placeholder="Minimum 6 characters"
-                  isPassword
-                  autoCapitalize="none"
-                  returnKeyType="next"
-                  onSubmitEditing={() => confirmPasswordRef.current?.focus()}
-                  value={value}
-                  onBlur={onBlur}
-                  onChangeText={onChange}
-                  error={errors.password?.message}
-                />
-              )}
-            />
-
-            <Controller
-              control={control}
-              name="confirmPassword"
-              render={({field: {onChange, onBlur, value}}) => (
-                <AppInput
-                  ref={confirmPasswordRef}
-                  label="Confirm Password"
-                  iconName="shield"
-                  placeholder="Re-enter your password"
-                  isPassword
-                  autoCapitalize="none"
-                  returnKeyType="done"
-                  onSubmitEditing={() => {
-                    handleSubmit(onSubmit)();
-                  }}
-                  value={value}
-                  onBlur={onBlur}
-                  onChangeText={onChange}
-                  error={errors.confirmPassword?.message}
-                />
-              )}
-            />
-
-            <AppButton
-              label="Create Account"
-              iconName="user-plus"
-              loading={isLoading}
-              onPress={handleSubmit(onSubmit)}
-              style={styles.submitButton}
-            />
-          </View>
-        </ScrollView>
-      </KeyboardAvoidingView>
-    </SafeAreaView>
+      <AppButton
+        label="Create Explorer Account"
+        iconName="user-plus"
+        loading={isLoading}
+        onPress={handleSubmit(onSubmit)}
+        style={styles.submitButton}
+      />
+    </AuthBackdropLayout>
   );
 };
 
 const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-  },
-  flex: {
-    flex: 1,
-  },
-  scrollContent: {
-    flexGrow: 1,
-    padding: spacing.xl,
-    paddingBottom: spacing.xxl,
-  },
   errorBanner: {
     flexDirection: 'row',
     alignItems: 'center',
     borderWidth: 1,
     borderRadius: radii.md,
     padding: spacing.md,
-    marginBottom: spacing.lg,
+    marginBottom: spacing.md,
+    backgroundColor: 'rgba(127, 29, 29, 0.45)',
+    borderColor: 'rgba(248, 113, 113, 0.55)',
   },
   errorBannerText: {
     flex: 1,
     marginLeft: spacing.sm,
-  },
-  card: {
-    borderRadius: radii.xl,
-    borderWidth: 1,
-    padding: spacing.xl,
+    color: '#FECACA',
   },
   nameRow: {
     flexDirection: 'row',
